@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Олимпиада Bilmachari</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4834d4;
+            --secondary: #686de0;
+            --accent: #22a6b3;
+            --bg: #f0f3f7;
+            --text: #2d3436;
+            /* Цвета для оценок */
+            --grade-5: #2ecc71;
+            --grade-4: #f1c40f;
+            --grade-3: #e67e22;
+            --grade-2: #e74c3c;
+            --grade-1: #c0392b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Montserrat', sans-serif; }
+        
+        body {
+            background: var(--bg);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .app-container {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            width: 100%;
+            max-width: 900px;
+            min-height: 600px;
+            border-radius: 30px;
+            box-shadow: 20px 20px 60px #d1d9e6, -20px -20px 60px #ffffff;
+            padding: 40px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .screen { display: none; animation: slideIn 0.5s ease-out; }
+        .screen.active { display: flex; flex-direction: column; height: 100%; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        h1 { color: var(--primary); font-size: 2.5rem; margin-bottom: 1rem; text-align: center; }
+        p.subtitle { text-align: center; color: #636e72; margin-bottom: 2rem; }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px 25px;
+            border-radius: 15px;
+            border: none;
+            background: #f0f3f7;
+            box-shadow: inset 5px 5px 10px #d1d9e6, inset -5px -5px 10px #ffffff;
+            font-size: 1.1rem;
+            margin-bottom: 25px;
+            outline: none;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border-radius: 15px;
+            border: none;
+            cursor: pointer;
+            font-weight: 700;
+            transition: 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary { background: var(--primary); color: white; box-shadow: 0 10px 20px rgba(72, 52, 212, 0.3); }
+        .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 15px 25px rgba(72, 52, 212, 0.4); }
+        
+        .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+        .btn-skip { background: #dfe6e9; color: #636e72; }
+
+        .btn-group { display: flex; gap: 15px; margin-top: auto; padding-top: 20px; }
+
+        .subject-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .subject-card {
+            padding: 40px;
+            border-radius: 20px;
+            background: #f0f3f7;
+            box-shadow: 10px 10px 20px #d1d9e6, -10px -10px 20px #ffffff;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .subject-card:hover { transform: scale(1.05); color: var(--primary); }
+
+        .question-text { font-size: 1.3rem; font-weight: 600; margin-bottom: 20px; color: var(--text); }
+        .options-list { display: grid; gap: 12px; }
+        .option {
+            padding: 15px 20px;
+            background: #fff;
+            border: 2px solid #eee;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .option:hover { border-color: var(--secondary); background: #f8f9ff; }
+        .option.selected { border-color: var(--primary); background: #eeefff; font-weight: 600; }
+
+        /* Оценка на финальном экране */
+        #grade-badge {
+            font-size: 5rem;
+            font-weight: 900;
+            margin: 20px auto;
+            width: 120px;
+            height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            color: white;
+        }
+
+        #text-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7); display: none; justify-content: center; align-items: center; z-index: 1000;
+        }
+        .modal-content {
+            background: white; padding: 40px; border-radius: 25px; width: 90%; max-width: 700px; max-height: 80vh; overflow-y: auto;
+        }
+
+        .progress-container { width: 100%; height: 8px; background: #eee; border-radius: 4px; margin-bottom: 20px; }
+        .progress-bar { height: 100%; background: var(--primary); width: 0%; border-radius: 4px; transition: 0.3s; }
+    </style>
+</head>
+<body>
+
+<div id="text-modal">
+    <div class="modal-content">
+        <h2>Текст: Головной мозг человека</h2>
+        <div id="full-text-content" style="margin: 20px 0; line-height: 1.7;"></div>
+        <button class="btn btn-primary" onclick="toggleModal(false)">Закрыть</button>
+    </div>
+</div>
+
+<div class="app-container">
+    
+    <div id="screen-reg" class="screen active">
+        <h1>BILMACHARI</h1>
+        <p class="subtitle">Добро пожаловать на онлайн-олимпиаду</p>
+        <div style="max-width: 400px; margin: 0 auto; width: 100%;">
+            <input type="text" id="user-name" placeholder="Введите ваше имя...">
+            <button class="btn btn-primary" style="width: 100%" onclick="startApp()">Начать</button>
+        </div>
+    </div>
+
+    <div id="screen-subjects" class="screen">
+        <h1 id="welcome-text">Привет!</h1>
+        <p class="subtitle">Выбери предмет для тестирования</p>
+        <div class="subject-grid">
+            <div class="subject-card" onclick="initQuiz('russian')">
+                <div style="font-size: 3rem;">📖</div>
+                <h3>Русский язык</h3>
+                <p>Текст о мозге</p>
+            </div>
+            <div class="subject-card" onclick="initQuiz('math')">
+                <div style="font-size: 3rem;">📐</div>
+                <h3>Математика</h3>
+                <p>Сложные дроби</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-quiz" class="screen">
+        <div class="progress-container"><div id="progress" class="progress-bar"></div></div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <span id="question-number" style="font-weight: bold; color: var(--primary);">Вопрос 1 из 20</span>
+            <button id="btn-view-text" class="btn btn-outline" style="padding: 5px 15px; font-size: 0.8rem;" onclick="toggleModal(true)">Открыть текст</button>
+        </div>
+        
+        <div id="quiz-content">
+            <div id="q-text" class="question-text"></div>
+            <div id="q-options" class="options-list"></div>
+            <input type="text" id="q-input" style="display:none;" placeholder="Введите ответ...">
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-skip" onclick="nextQuestion()">Пропустить</button>
+            <button class="btn btn-primary" onclick="handleAnswer()">Ответить</button>
+        </div>
+    </div>
+
+    <div id="screen-results" class="screen">
+        <h1>Твой результат</h1>
+        <div style="text-align: center; margin: 20px 0;">
+            <p style="font-size: 1.1rem; color: #636e72;">Итоговая оценка:</p>
+            <div id="grade-badge">5</div>
+            <div id="score-text" style="font-size: 1.5rem; font-weight: 700; color: var(--text);">20 из 20</div>
+            <p id="result-comment" style="margin-top: 15px; color: #636e72; font-style: italic;"></p>
+        </div>
+        <button class="btn btn-primary" onclick="location.reload()">Попробовать снова</button>
+    </div>
+
+</div>
+
+<script>
+    const brainText = `
+        Головной мозг человека — центральный орган нервной системы. 
+        Состоит из нейронов и нейроглии. 
+        Отделы: Продолговатый мозг (дыхание, сердце), Мост (связь), Мозжечок (координация), Средний мозг (рефлексы на свет/звук), Промежуточный мозг (гипоталамус — голод, температура), Большие полушария (сознание).
+        Доли коры: Лобная (мышление), Теменная (чувства), Височная (слух), Затылочная (зрение).
+        Защищен черепом, оболочками и жидкостью.
+    `;
+    document.getElementById('full-text-content').innerText = brainText;
+
+    let userName = "";
+    let currentIdx = 0;
+    let score = 0;
+    let selectedIdx = null;
+    let currentSubject = "";
+
+    const questions = {
+        russian: [
+            { q: "За что отвечает затылочная доля?", o: ["Слух", "Зрение", "Мышление", "Координация"], a: 1 },
+            { q: "Какая функция у мозжечка?", o: ["Речь", "Память", "Равновесие", "Сон"], a: 2 },
+            { q: "Где находятся центры дыхания?", o: ["В лобной доле", "В продолговатом мозге", "В таламусе", "В мозжечке"], a: 1 },
+            { q: "Что регулирует гипоталамус?", o: ["Зрение", "Движение рук", "Голод и температуру", "Слух"], a: 2 },
+            { q: "Как называются вспомогательные клетки мозга?", o: ["Нейроны", "Нейроглия", "Аксоны", "Дендриты"], a: 1 },
+            { q: "За что отвечает височная доля?", o: ["Зрение", "Слух и память", "Вкус", "Дыхание"], a: 1 },
+            { q: "Чем образована кора мозга?", o: ["Белым веществом", "Серым веществом", "Кожей", "Костью"], a: 1 },
+            { q: "Какой отдел мозга — 'переключатель'?", o: ["Мозжечок", "Таламус", "Мост", "Средний мозг"], a: 1 },
+            { q: "Что смягчает удары мозга?", o: ["Кровь", "Спиномозговая жидкость", "Воздух", "Жир"], a: 1 },
+            { q: "За что отвечает лобная доля?", o: ["Слух", "Зрение", "Мышление и поведение", "Равновесие"], a: 2 },
+            { q: "Сколько нейронов в мозге примерно?", o: ["1 млн", "86 млрд", "10 млрд", "1000"], a: 1 },
+            { q: "Ориентировочные рефлексы на свет — это функция:", o: ["Среднего мозга", "Мозжечка", "Коры", "Моста"], a: 0 },
+            { q: "Что связывает отделы мозга?", o: ["Мост", "Череп", "Глаза", "Уши"], a: 0 },
+            { q: "За что отвечает теменная доля?", o: ["Память", "Кожно-мышечная чувствительность", "Зрение", "Речь"], a: 1 },
+            { q: "Из чего состоит белое вещество?", o: ["Из тел клеток", "Из нервных волокон", "Из воды", "Из нейроглии"], a: 1 },
+            { q: "Какое вещество формирует ядра мозга?", o: ["Белое", "Серое", "Прозрачное", "Черное"], a: 1 },
+            { q: "Защитные рефлексы (кашель) — это:", o: ["Мозжечок", "Продолговатый мозг", "Кора", "Гипоталамус"], a: 1 },
+            { q: "Какая оболочка мозга внешняя и самая прочная?", o: ["Мягкая", "Твердая", "Паутинная", "Кожная"], a: 1 },
+            { q: "Что НЕ входит в промежуточный мозг?", o: ["Таламус", "Гипоталамус", "Мозжечок", "Все входят"], a: 2 },
+            { q: "За что отвечает кора полушарий?", o: ["За высшую нервную деятельность", "Только за рефлексы", "Только за сон", "Ни за что"], a: 0 }
+        ],
+        math: [
+            { q: "Что больше: 5/6 или 7/8?", o: ["5/6", "7/8", "Равны"], a: 1 },
+            { q: "Вычислите: 3/4 от 160", type: "input", a: "120" },
+            { q: "1/2 + 1/4 + 1/8 = ?", o: ["3/14", "7/8", "5/8", "1/2"], a: 1 },
+            { q: "Найдите 2/5 от 500", type: "input", a: "200" },
+            { q: "Сравните 0.75 и 3/4", o: ["0.75 больше", "3/4 больше", "Равны"], a: 2 },
+            { q: "Вычислите: (1/3) * 60", type: "input", a: "20" },
+            { q: "Что меньше: 1/5 или 1/4?", o: ["1/5", "1/4", "Равны"], a: 0 },
+            { q: "5/5 от числа 100 — это:", type: "input", a: "100" },
+            { q: "Вычислите: 1 - 2/3", o: ["1/2", "1/3", "2/3", "0"], a: 1 },
+            { q: "Сколько будет 1/10 от 1000?", type: "input", a: "100" },
+            { q: "Сравните 11/12 и 12/13. Какая дробь больше?", o: ["11/12", "12/13", "Равны"], a: 1 },
+            { q: "Вычислите: 0.5 + 1/2", type: "input", a: "1" },
+            { q: "Найдите x, если x * 1/4 = 5", type: "input", a: "20" },
+            { q: "Сократите 25/100", o: ["1/2", "1/5", "1/4", "3/4"], a: 2 },
+            { q: "Сколько минут в 2/3 часа?", type: "input", a: "40" },
+            { q: "Сложите 0.1 и 1/10", type: "input", a: "0.2" },
+            { q: "Что больше: 2/3 или 0.6?", o: ["2/3", "0.6", "Равны"], a: 0 },
+            { q: "Вычислите: (5/6) - (1/6)", o: ["4/6 (2/3)", "1/0", "1", "1/6"], a: 0 },
+            { q: "Найдите 10% от 200 (это 1/10 часть)", type: "input", a: "20" },
+            { q: "1/3 от 300 - 50 = ?", type: "input", a: "50" }
+        ]
+    };
+
+    function startApp() {
+        userName = document.getElementById('user-name').value;
+        if (!userName) return alert("Введите имя!");
+        document.getElementById('welcome-text').innerText = `Удачи, ${userName}!`;
+        showScreen('screen-subjects');
+    }
+
+    function initQuiz(sub) {
+        currentSubject = sub;
+        currentIdx = 0;
+        score = 0;
+        document.getElementById('btn-view-text').style.display = sub === 'russian' ? 'block' : 'none';
+        showScreen('screen-quiz');
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const data = questions[currentSubject][currentIdx];
+        document.getElementById('question-number').innerText = `Вопрос ${currentIdx + 1} из 20`;
+        document.getElementById('progress').style.width = `${(currentIdx / 20) * 100}%`;
+        document.getElementById('q-text').innerText = data.q;
+        
+        const optionsDiv = document.getElementById('q-options');
+        const inputField = document.getElementById('q-input');
+        optionsDiv.innerHTML = "";
+        inputField.style.display = "none";
+        selectedIdx = null;
+
+        if (data.type === 'input') {
+            inputField.style.display = "block";
+            inputField.value = "";
+        } else {
+            data.o.forEach((opt, i) => {
+                const div = document.createElement('div');
+                div.className = 'option';
+                div.innerText = opt;
+                div.onclick = () => {
+                    document.querySelectorAll('.option').forEach(el => el.classList.remove('selected'));
+                    div.classList.add('selected');
+                    selectedIdx = i;
+                };
+                optionsDiv.appendChild(div);
+            });
+        }
+    }
+
+    function handleAnswer() {
+        const data = questions[currentSubject][currentIdx];
+        let correct = false;
+        if (data.type === 'input') {
+            if (document.getElementById('q-input').value.trim() === data.a) correct = true;
+        } else {
+            if (selectedIdx === data.a) correct = true;
+        }
+        if (correct) score++;
+        nextQuestion();
+    }
+
+    function nextQuestion() {
+        currentIdx++;
+        if (currentIdx < 20) renderQuestion();
+        else showResults();
+    }
+
+    function showResults() {
+        showScreen('screen-results');
+        const badge = document.getElementById('grade-badge');
+        let grade = 1;
+        let color = "var(--grade-1)";
+        let comment = "";
+
+        // Логика оценок (из расчета 20 вопросов)
+        if (score >= 18) { grade = 5; color = "var(--grade-5)"; comment = "Великолепно! Ты мастер!"; }
+        else if (score >= 15) { grade = 4; color = "var(--grade-4)"; comment = "Хороший результат, молодец!"; }
+        else if (score >= 10) { grade = 3; color = "var(--grade-3)"; comment = "Неплохо, но нужно подтянуть знания."; }
+        else if (score >= 5) { grade = 2; color = "var(--grade-2)"; comment = "Слабовато. Попробуй еще раз."; }
+        else { grade = 1; color = "var(--grade-1)"; comment = "Очень плохо. Нужно всё переучить."; }
+
+        badge.innerText = grade;
+        badge.style.backgroundColor = color;
+        document.getElementById('score-text').innerText = `${score} из 20`;
+        document.getElementById('result-comment').innerText = comment;
+    }
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function toggleModal(show) {
+        document.getElementById('text-modal').style.display = show ? 'flex' : 'none';
+    }
+</script>
+
+</body>
+</html>
